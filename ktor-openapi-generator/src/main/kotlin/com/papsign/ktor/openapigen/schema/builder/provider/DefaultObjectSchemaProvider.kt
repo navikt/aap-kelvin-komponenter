@@ -2,6 +2,7 @@ package com.papsign.ktor.openapigen.schema.builder.provider
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonTypeInfo
+import com.fasterxml.jackson.databind.JavaType
 import com.fasterxml.jackson.databind.jsontype.TypeSerializer
 import no.nav.aap.komponenter.json.DefaultJsonMapper
 import com.papsign.ktor.openapigen.model.schema.Discriminator
@@ -19,11 +20,14 @@ import kotlin.reflect.*
 import kotlin.reflect.full.createType
 import kotlin.reflect.full.allSuperclasses
 import kotlin.reflect.full.hasAnnotation
+import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.full.starProjectedType
 import kotlin.reflect.full.withNullability
 import kotlin.reflect.jvm.javaField
 import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.javaMethod
+import kotlin.reflect.jvm.javaType
 import kotlin.reflect.jvm.jvmErasure
 
 object DefaultObjectSchemaProvider : SchemaBuilderProviderModule, OpenAPIGenModuleExtension,
@@ -123,15 +127,23 @@ object DefaultObjectSchemaProvider : SchemaBuilderProviderModule, OpenAPIGenModu
                     .filterNot { it.type.hasAnnotation<JsonIgnore>() }
 
             val mapper = DefaultJsonMapper.objectMapper()
-            val jsonValueMember = mapper.serializationConfig
-                .introspect(mapper.constructType(erasure.java))
-                .findJsonValueAccessor()?.member
-            val jsonValueProperty = props.firstOrNull {
-                jsonValueMember != null &&
-                    (it.source.javaField == jsonValueMember || it.source.javaGetter == jsonValueMember)
-            }
-            if (jsonValueProperty != null) {
-                return builder.build(jsonValueProperty.type, jsonValueProperty.source.annotations)
+            val jsonValueAccessor = mapper.serializationConfig
+                .introspect(mapper.constructType(type.javaType))
+                .findJsonValueAccessor()
+            if (jsonValueAccessor != null) {
+                val property = type.memberProperties.firstOrNull {
+                    it.source.javaField == jsonValueAccessor.member || it.source.javaGetter == jsonValueAccessor.member
+                }
+                val callable = property?.source ?: erasure.memberFunctions.firstOrNull {
+                    it.javaMethod == jsonValueAccessor.member
+                }
+                val bindings = erasure.typeParameters.zip(type.arguments).mapNotNull { (parameter, argument) ->
+                    argument.type?.let { parameter to it }
+                }.toMap()
+                return builder.build(
+                    jsonValueAccessor.type.toKotlinType(callable?.returnType, bindings),
+                    callable?.annotations.orEmpty()
+                )
             }
 
             if (erasure.isValue) {
@@ -149,6 +161,21 @@ object DefaultObjectSchemaProvider : SchemaBuilderProviderModule, OpenAPIGenModu
                 properties,
                 required
             )
+        }
+
+        private fun JavaType.toKotlinType(template: KType?, bindings: Map<KTypeParameter, KType>): KType {
+            val bound = (template?.classifier as? KTypeParameter)?.let { bindings[it] }
+            val kotlinType = bound?.withNullability(bound.isMarkedNullable || template.isMarkedNullable) ?: template
+            // JVM signatures erase value classes; keep their Kotlin identity for the schema providers.
+            if (kotlinType?.jvmErasure?.isValue == true) return kotlinType
+            val klass = rawClass.kotlin
+            val arguments = klass.typeParameters.mapIndexed { index, _ ->
+                val argument = if (isArrayType) contentType else containedType(index)
+                if (argument == null) KTypeProjection.STAR else KTypeProjection.invariant(
+                    argument.toKotlinType(kotlinType?.arguments?.getOrNull(index)?.type, bindings)
+                )
+            }
+            return klass.createType(arguments, kotlinType?.isMarkedNullable == true)
         }
 
         private fun addTags(

@@ -51,6 +51,43 @@ data class GetterValue(private val intern: String) {
     val ekstern: String get() = intern
 }
 
+class Saksnummer(private val identifikator: String) {
+    @JsonValue
+    override fun toString(): String = identifikator
+}
+
+class MethodValue(private val values: List<Int?>) {
+    @JsonValue
+    fun asJson(): List<Int?> = values
+}
+
+class PrivateFieldValue(@field:JsonValue private val value: String)
+
+class GenericMethodValue<T>(private val value: T) {
+    @JsonValue
+    fun asJson(): T = value
+}
+
+class GenericListValue<T>(private val values: List<T?>) {
+    @JsonValue
+    fun asJson(): List<T?> = values
+}
+
+open class InheritedJsonValue<T>(private val value: T) {
+    @JsonValue
+    fun asJson(): T = value
+}
+
+class InheritedNullableValue(value: String?) : InheritedJsonValue<String?>(value)
+
+data class GenericJsonValues(
+    val text: GenericMethodValue<String>,
+    val nullableText: GenericMethodValue<String?>,
+    val nested: GenericMethodValue<List<Int?>>,
+    val list: GenericListValue<String>,
+    val inherited: InheritedNullableValue,
+)
+
 enum class MedJsonValue(@get:JsonValue val kode: String) { EN("1"), TO("2") }
 enum class NumericJsonValue(@get:JsonValue val code: Int) { ONE(1) }
 
@@ -134,6 +171,9 @@ data class Brukere(
     val klasse: KlasseId?,
     val innpakket: Innpakket?,
     val getter: GetterValue,
+    val saksnummer: Saksnummer,
+    val method: MethodValue,
+    val privateField: PrivateFieldValue,
     val enumValue: MedJsonValue,
     val omdøpt: OmdøptKonstant,
     val heltall: Boks<Int>,
@@ -156,6 +196,9 @@ class JacksonIntegrationSchemaTest {
         apiRouting {
             route("/test") {
                 post<Unit, Unit, Brukere> { _, _ -> respond(Unit) }
+            }
+            route("/generic-values") {
+                post<Unit, Unit, GenericJsonValues> { _, _ -> respond(Unit) }
             }
         }
     }
@@ -289,6 +332,53 @@ class JacksonIntegrationSchemaTest {
         val getter = schemas.at("/$PKG.GetterValue")
         assertEquals("string", getter.at("/type").asText())
         assertTrue(getter.at("/properties").isMissingNode)
+    }
+
+    @Test
+    fun `JsonValue on toString produces a string schema matching Jackson`() {
+        val schema = schemas.path("$PKG.Saksnummer")
+        assertEquals("\"123\"", DefaultJsonMapper.objectMapper().writeValueAsString(Saksnummer("123")))
+        assertEquals("string", schema.path("type").asText())
+        assertTrue(schema.path("properties").isMissingNode)
+    }
+
+    @Test
+    fun `JsonValue method preserves generic return types and item nullability`() {
+        val schema = schemas.path("$PKG.MethodValue")
+        assertEquals("[1,null]", DefaultJsonMapper.objectMapper().writeValueAsString(MethodValue(listOf(1, null))))
+        assertEquals("array", schema.path("type").asText())
+        assertEquals("integer", schema.at("/items/type").asText())
+        assertTrue(schema.at("/items/nullable").asBoolean())
+        assertTrue(schema.path("properties").isMissingNode)
+    }
+
+    @Test
+    fun `JsonValue on a private field produces a string schema matching Jackson`() {
+        val schema = schemas.path("$PKG.PrivateFieldValue")
+        assertEquals("\"value\"", DefaultJsonMapper.objectMapper().writeValueAsString(PrivateFieldValue("value")))
+        assertEquals("string", schema.path("type").asText())
+        assertTrue(schema.path("properties").isMissingNode)
+    }
+
+    @Test
+    fun `JsonValue resolves generic bindings without losing Kotlin nullability`() {
+        val schemas = schemas
+        val properties = schemas.at("/$PKG.GenericJsonValues/properties")
+        fun component(property: String): JsonNode =
+            schemas.path(properties.path(property).path("\$ref").asText().removePrefix("#/components/schemas/"))
+
+        assertEquals("string", component("text").path("type").asText())
+        assertEquals(false, component("text").path("nullable").asBoolean())
+        assertEquals("string", component("nullableText").path("type").asText())
+        assertTrue(component("nullableText").path("nullable").asBoolean())
+        assertEquals("array", component("nested").path("type").asText())
+        assertEquals("integer", component("nested").at("/items/type").asText())
+        assertTrue(component("nested").at("/items/nullable").asBoolean())
+        assertEquals("array", component("list").path("type").asText())
+        assertEquals("string", component("list").at("/items/type").asText())
+        assertTrue(component("list").at("/items/nullable").asBoolean())
+        assertEquals("string", component("inherited").path("type").asText())
+        assertTrue(component("inherited").path("nullable").asBoolean())
     }
 
     @Test
