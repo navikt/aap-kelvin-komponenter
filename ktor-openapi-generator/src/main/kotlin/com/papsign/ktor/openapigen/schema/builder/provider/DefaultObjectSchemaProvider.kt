@@ -19,11 +19,13 @@ import kotlin.reflect.*
 import kotlin.reflect.full.createType
 import kotlin.reflect.full.allSuperclasses
 import kotlin.reflect.full.hasAnnotation
+import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.full.starProjectedType
 import kotlin.reflect.full.withNullability
 import kotlin.reflect.jvm.javaField
 import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.javaMethod
 import kotlin.reflect.jvm.jvmErasure
 
 object DefaultObjectSchemaProvider : SchemaBuilderProviderModule, OpenAPIGenModuleExtension,
@@ -118,20 +120,26 @@ object DefaultObjectSchemaProvider : SchemaBuilderProviderModule, OpenAPIGenModu
 
         private fun buildObject(type: KType, builder: FinalSchemaBuilder): SchemaModel<*> {
             val erasure = type.jvmErasure
-            val props =
-                type.memberProperties.filter { it.source.visibility == KVisibility.PUBLIC }
-                    .filterNot { it.type.hasAnnotation<JsonIgnore>() }
+            val allProperties = type.memberProperties
+            val props = allProperties.filter { it.source.visibility == KVisibility.PUBLIC }
+                .filterNot { it.type.hasAnnotation<JsonIgnore>() }
 
             val mapper = DefaultJsonMapper.objectMapper()
             val jsonValueMember = mapper.serializationConfig
                 .introspect(mapper.constructType(erasure.java))
                 .findJsonValueAccessor()?.member
-            val jsonValueProperty = props.firstOrNull {
+            val jsonValueProperty = allProperties.firstOrNull {
                 jsonValueMember != null &&
                     (it.source.javaField == jsonValueMember || it.source.javaGetter == jsonValueMember)
             }
             if (jsonValueProperty != null) {
                 return builder.build(jsonValueProperty.type, jsonValueProperty.source.annotations)
+            }
+            if (jsonValueMember is java.lang.reflect.Method) {
+                val jsonValueFunction = erasure.memberFunctions.firstOrNull { it.javaMethod == jsonValueMember }
+                    ?: error("Unable to resolve Jackson @JsonValue method ${jsonValueMember.name} on $erasure")
+                val returnType = jsonValueFunction.returnType.specializeFor(type)
+                return builder.build(returnType, jsonValueFunction.annotations)
             }
 
             if (erasure.isValue) {
