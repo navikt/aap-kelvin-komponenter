@@ -13,7 +13,7 @@ import java.util.concurrent.Executors
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-private val virtualThreadPerRequestDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
+internal val virtualThreadPerRequestDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
 
 class OpenAPIAuthenticatedRoute<TAuth>(
     route: Route,
