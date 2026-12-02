@@ -2,6 +2,7 @@ package com.papsign.ktor.openapigen
 
 import TestServer.setupBaseTestServer
 import com.fasterxml.jackson.annotation.JsonValue
+import no.nav.aap.komponenter.json.DefaultJsonMapper
 import com.papsign.ktor.openapigen.route.apiRouting
 import com.papsign.ktor.openapigen.route.path.normal.post
 import com.papsign.ktor.openapigen.route.response.respond
@@ -23,7 +24,115 @@ internal class JsonValueAnnotationTest {
 
     data class BooleanWrapper(@JsonValue val flag: Boolean)
 
+    class Saksnummer(private val identifikator: String) {
+        @JsonValue
+        override fun toString(): String = identifikator
+    }
+
+    class NumericMethod(private val value: Int) {
+        @JsonValue
+        fun number(): Int = value
+    }
+
+    class NullableMethod(private val value: String?) {
+        @JsonValue
+        fun text(): String? = value
+    }
+
+    class GenericListMethod<T>(private val value: List<T>) {
+        @JsonValue
+        fun list(): List<T> = value
+    }
+
+    class PrivateJsonValueProperty(@field:JsonValue private val value: Int)
+
+    data class JsonValueDisabled(@JsonValue(false) val value: Int, val label: String)
+
     data class Request(val data: String)
+
+    @Test
+    fun `JsonValue methods and private fields use their serialized types`() =
+        testApplication {
+            application {
+                setupBaseTestServer()
+                apiRouting {
+                    route("saksnummer") {
+                        post<Unit, Saksnummer, Request> { _, _ -> respond(Saksnummer("123")) }
+                    }
+                    route("numeric-method") {
+                        post<Unit, NumericMethod, Request> { _, _ -> respond(NumericMethod(42)) }
+                    }
+                    route("nullable-method") {
+                        post<Unit, NullableMethod, Request> { _, _ -> respond(NullableMethod(null)) }
+                    }
+                    route("generic-list-method") {
+                        post<Unit, GenericListMethod<String>, Request> { _, _ ->
+                            respond(GenericListMethod(listOf("one", "two")))
+                        }
+                    }
+                    route("private-property") {
+                        post<Unit, PrivateJsonValueProperty, Request> { _, _ ->
+                            respond(PrivateJsonValueProperty(7))
+                        }
+                    }
+                    route("disabled") {
+                        post<Unit, JsonValueDisabled, Request> { _, _ ->
+                            respond(JsonValueDisabled(7, "label"))
+                        }
+                    }
+                }
+            }
+            client.get("http://localhost/openapi.json").apply {
+                assertEquals(HttpStatusCode.OK, status)
+                val openApi = DefaultJsonMapper.objectMapper().readTree(bodyAsText())
+                val schemas = openApi.path("components").path("schemas")
+                val mapper = DefaultJsonMapper.objectMapper()
+
+                val saksnummerSchema = schemas.path("Saksnummer")
+                assertEquals("string", saksnummerSchema.path("type").asText())
+                assertFalse(saksnummerSchema.has("properties"))
+                assertEquals(
+                    mapper.nodeFactory.textNode("123"),
+                    mapper.readTree(mapper.writeValueAsString(Saksnummer("123")))
+                )
+
+                val numericSchema = schemas.path("NumericMethod")
+                assertEquals("integer", numericSchema.path("type").asText())
+                assertEquals(
+                    mapper.nodeFactory.numberNode(42),
+                    mapper.readTree(mapper.writeValueAsString(NumericMethod(42)))
+                )
+
+                val nullableSchema = schemas.path("NullableMethod")
+                assertEquals("string", nullableSchema.path("type").asText())
+                assertTrue(nullableSchema.path("nullable").asBoolean())
+                assertTrue(mapper.readTree(mapper.writeValueAsString(NullableMethod(null))).isNull)
+
+                val genericListSchema = schemas.path("GenericListMethod_String_")
+                assertEquals("array", genericListSchema.path("type").asText())
+                assertEquals("string", genericListSchema.path("items").path("type").asText())
+                assertEquals(
+                    mapper.readTree("""["one","two"]"""),
+                    mapper.readTree(mapper.writeValueAsString(GenericListMethod(listOf("one", "two"))))
+                )
+
+                val privatePropertySchema = schemas.path("PrivateJsonValueProperty")
+                assertEquals("integer", privatePropertySchema.path("type").asText())
+                assertEquals(
+                    mapper.nodeFactory.numberNode(7),
+                    mapper.readTree(mapper.writeValueAsString(PrivateJsonValueProperty(7)))
+                )
+
+                val disabledSchema = schemas.path("JsonValueDisabled")
+                assertEquals("object", disabledSchema.path("type").asText())
+                assertEquals("string", disabledSchema.path("properties").path("label").path("type").asText())
+                assertEquals("integer", disabledSchema.path("properties").path("value").path("type").asText())
+                assertEquals(
+                    mapper.readTree("""{"value":7,"label":"label"}"""),
+                    mapper.readTree(mapper.writeValueAsString(JsonValueDisabled(7, "label")))
+                )
+            }
+        }
 
     @Test
     fun `test JsonValue annotation with Int creates primitive schema not object schema`() =

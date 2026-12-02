@@ -3,6 +3,7 @@ package com.papsign.ktor.openapigen
 import kotlin.reflect.*
 import kotlin.reflect.full.createType
 import kotlin.reflect.full.memberProperties
+import kotlin.reflect.full.withNullability
 import kotlin.reflect.jvm.jvmErasure
 
 val unitKType = getKType<Unit>()
@@ -28,16 +29,37 @@ data class KTypeProperty(
     val source: KProperty1<*, *>
 )
 
+internal fun KType.specializeFor(ownerType: KType): KType {
+    val substitutions = ownerType.jvmErasure.typeParameters
+        .zip(ownerType.arguments)
+        .mapNotNull { (parameter, projection) -> projection.type?.let { parameter to it } }
+        .toMap()
+
+    fun specialize(type: KType): KType {
+        val typeParameter = type.classifier as? KTypeParameter
+        if (typeParameter != null) {
+            return substitutions[typeParameter]
+                ?.withNullability(substitutions.getValue(typeParameter).isMarkedNullable || type.isMarkedNullable)
+                ?: type
+        }
+
+        val klass = type.classifier as? KClass<*> ?: return type
+        return klass.createType(
+            type.arguments.map { projection ->
+                projection.type?.let { projection.copy(type = specialize(it)) } ?: projection
+            },
+            type.isMarkedNullable,
+            type.annotations
+        )
+    }
+
+    return specialize(this)
+}
+
 val KType.memberProperties: List<KTypeProperty>
     get() {
-        val typeParameters = jvmErasure.typeParameters.zip(arguments).associate { Pair(it.first.name, it.second.type) }
         return jvmErasure.memberProperties.map {
-            val retType = it.returnType
-            val properType = when (val classifier = retType.classifier) {
-                is KTypeParameter -> typeParameters[classifier.name] ?: it.returnType
-                else -> it.returnType
-            }
-            KTypeProperty(it.name, properType, it)
+            KTypeProperty(it.name, it.returnType.specializeFor(this), it)
         }
     }
 
