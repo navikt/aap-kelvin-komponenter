@@ -25,6 +25,7 @@ dependencies {
     testImplementation(project(":motor-test-utils"))
     testImplementation(libs.testcontainers)
     testImplementation(libs.logback.classic)
+    testImplementation(platform(libs.jackson3.bom))
     testImplementation(libs.logstash.logback.encoder)
     testImplementation(libs.ktor.server.test.host)
 }

@@ -12,7 +12,6 @@ group = "no.nav.aap.kelvin"
 version = project.findProperty("version")?.toString() ?: "0.0.0"
 
 val libs = the<VersionCatalogsExtension>().named("libs")
-val jacksonVersion = libs.findVersion("jackson3").get().requiredVersion
 
 dependencies {
     constraints {
@@ -23,17 +22,6 @@ dependencies {
             because("Sikkerhetsfiks for GHSA-c4c3-7fpv-j4q5 / CVE-2026-75595")
         }
     }
-//    constraints {
-//        // Sikkerhetspin – sårbarhet i tools.jackson.core 3.1.1
-//        add("implementation", "tools.jackson.core:jackson-databind") {
-//            version { strictly(jacksonVersion) }
-//            because("Sikkerhetsfiks – sårbarhet i 3.1.1")
-//        }
-//        add("implementation", "tools.jackson.core:jackson-core") {
-//            version { strictly(jacksonVersion) }
-//            because("Sikkerhetsfiks – sårbarhet i 3.1.1")
-//        }
-//    }
 }
 
 // https://docs.gradle.org/8.12.1/userguide/jvm_test_suite_plugin.html
