@@ -16,6 +16,7 @@ dependencies {
 
     testImplementation(libs.micrometer.prometheus)
     testImplementation(libs.logback.classic)
+    testImplementation(platform(libs.jackson3.bom))
     testImplementation(libs.logstash.logback.encoder)
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
