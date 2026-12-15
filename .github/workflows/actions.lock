@@ -8,8 +8,8 @@ workflows:
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-pages-artifact@v5.0.0'
-        - 'dorny/test-reporter@v3.2.0'
-        - 'gradle/actions@v6.4.1'
+        - 'dorny/test-reporter@v3.3.1'
+        - 'gradle/actions@v6.5.0'
         - 'paulhatch/semantic-version@v6.0.7'
         - 'softprops/action-gh-release@v3.0.5'
     '.github/workflows/codeql.yml':
@@ -17,13 +17,13 @@ workflows:
         - 'actions/github-script@v9.0.0'
         - 'actions/setup-java@v6.3.0'
         - 'github/codeql-action@v4.39.5'
-        - 'gradle/actions@v6.4.1'
+        - 'gradle/actions@v6.5.0'
     '.github/workflows/pr.yml': []
     '.github/workflows/release-branch.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-java@v6.3.0'
-        - 'dorny/test-reporter@v3.2.0'
-        - 'gradle/actions@v6.4.1'
+        - 'dorny/test-reporter@v3.3.1'
+        - 'gradle/actions@v6.5.0'
         - 'softprops/action-gh-release@v3.0.5'
     '.github/workflows/update-dependabot-config.yml': []
 dependencies:
@@ -59,9 +59,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'dorny/test-reporter@v3.2.0':
-        ref: 'v3.2.0'
-        commit: 'sha1-d1b5dff021aa968b288b02285a8bf47471c5928a'
+    'dorny/test-reporter@v3.3.1':
+        ref: 'v3.3.1'
+        commit: 'sha1-cfe4f467e06cc05e761e95598cef167f4cdde525'
         owner_id: 1588572
         repo_id: 300422142
     'github/codeql-action@v4.39.5':
@@ -69,9 +69,9 @@ dependencies:
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
         owner_id: 9919
         repo_id: 259445878
-    'gradle/actions@v6.4.1':
-        ref: 'v6.4.1'
-        commit: 'sha1-8da46b539cd8fe6ab27ca75128919a18d757604c'
+    'gradle/actions@v6.5.0':
+        ref: 'v6.5.0'
+        commit: 'sha1-e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
         owner_id: 124156
         repo_id: 743626948
     'paulhatch/semantic-version@v6.0.7':
