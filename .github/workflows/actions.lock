@@ -11,7 +11,7 @@ workflows:
         - 'dorny/test-reporter@v3.3.1'
         - 'gradle/actions@v6.5.0'
         - 'paulhatch/semantic-version@v6.0.7'
-        - 'softprops/action-gh-release@v3.0.6'
+        - 'softprops/action-gh-release@v3.1.0'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
@@ -24,7 +24,7 @@ workflows:
         - 'actions/setup-java@v6.3.0'
         - 'dorny/test-reporter@v3.3.1'
         - 'gradle/actions@v6.5.0'
-        - 'softprops/action-gh-release@v3.0.6'
+        - 'softprops/action-gh-release@v3.1.0'
     '.github/workflows/update-dependabot-config.yml': []
 dependencies:
     'actions/checkout@v7.0.1':
@@ -79,8 +79,8 @@ dependencies:
         commit: 'sha1-5ae1354e589c5a67345fb2c6e65b025ff676d7c7'
         owner_id: 1835615
         repo_id: 226211955
-    'softprops/action-gh-release@v3.0.6':
-        ref: 'v3.0.6'
-        commit: 'sha1-76df9a0d4636bcedaa4271df5a97749b18adabf5'
+    'softprops/action-gh-release@v3.1.0':
+        ref: 'v3.1.0'
+        commit: 'sha1-b8fc24e13ab96efed5a0dd7ec0e96411a26065e3'
         owner_id: 2242
         repo_id: 204253808

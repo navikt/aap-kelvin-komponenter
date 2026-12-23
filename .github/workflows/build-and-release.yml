@@ -73,7 +73,7 @@ jobs:
                 env:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-            -   uses: softprops/action-gh-release@v3.0.6
+            -   uses: softprops/action-gh-release@v3.1.0
                 id: create_release
                 with:
                     tag_name: ${{ steps.tag.outputs.version }}
