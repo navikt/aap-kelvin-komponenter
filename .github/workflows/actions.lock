@@ -8,7 +8,7 @@ workflows:
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-pages-artifact@v5.0.0'
-        - 'dorny/test-reporter@v3.3.1'
+        - 'dorny/test-reporter@v3.3.3'
         - 'gradle/actions@v6.5.0'
         - 'paulhatch/semantic-version@v6.0.7'
         - 'softprops/action-gh-release@v3.0.6'
@@ -22,7 +22,7 @@ workflows:
     '.github/workflows/release-branch.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-java@v6.3.0'
-        - 'dorny/test-reporter@v3.3.1'
+        - 'dorny/test-reporter@v3.3.3'
         - 'gradle/actions@v6.5.0'
         - 'softprops/action-gh-release@v3.0.6'
     '.github/workflows/update-dependabot-config.yml': []
@@ -59,9 +59,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'dorny/test-reporter@v3.3.1':
-        ref: 'v3.3.1'
-        commit: 'sha1-cfe4f467e06cc05e761e95598cef167f4cdde525'
+    'dorny/test-reporter@v3.3.3':
+        ref: 'v3.3.3'
+        commit: 'sha1-14de1c42f731ff496d1e7aab59552145f4d84f13'
         owner_id: 1588572
         repo_id: 300422142
     'github/codeql-action@v4.39.7':
