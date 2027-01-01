@@ -10,7 +10,7 @@ repositories {
 
 dependencies {
     implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
-    implementation("org.jetbrains.dokka:dokka-gradle-plugin:2.3.0")
+    implementation("org.jetbrains.dokka:dokka-gradle-plugin:2.3.1")
     implementation("dev.detekt:detekt-gradle-plugin:2.0.0-alpha.7")
 }
 
